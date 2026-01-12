@@ -1,0 +1,794 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width,initial-scale=1" />
+	<title>AI Finance Advisor</title>
+	<style>
+		body{font-family:Arial,Helvetica,sans-serif;max-width:900px;margin:24px auto;padding:16px}
+		.card{border:1px solid #ddd;padding:16px;border-radius:6px;margin-bottom:12px;box-shadow:0 2px 4px rgba(0,0,0,0.1);background:white}
+		input,select,textarea{width:100%;padding:8px;margin:6px 0;border:1px solid #ddd;border-radius:4px}
+		button{padding:8px 12px;border:none;border-radius:4px;cursor:pointer;font-weight:500}
+		#messages{height:300px;overflow:auto;border:1px solid #eee;padding:8px;background:#fafafa;border-radius:4px;margin:12px 0}
+		.msg{margin-bottom:8px;line-height:1.4}
+		.me{color:#007bff;font-weight:500}
+		.loading-msg{font-style:italic;animation:pulse 1.5s infinite}
+		@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.5}}
+		h1{color:#333;text-align:center;margin-bottom:30px}
+		h3{color:#333;margin-bottom:12px;border-bottom:2px solid #007bff;padding-bottom:8px}
+		.calculator-form{background:#f8f9fa;padding:16px;border-radius:8px;margin-top:12px;border:1px solid #e9ecef}
+		.calculator-form h4{color:#495057;margin-bottom:16px;font-size:1.1em}
+		.calculator-form input,.calculator-form select{margin-bottom:8px}
+		.calculator-form button{width:100%;margin-top:8px}
+	</style>
+</head>
+<body>
+	<h1>AI Finance Advisor</h1>
+
+	<div class="card">
+		<h3>Signup</h3>
+		<input id="signup-name" placeholder="Full name" />
+		<input id="signup-email" placeholder="Email" />
+		<input id="signup-password" placeholder="Password" type="password" />
+		<label>User type</label>
+		<select id="signup-type">
+			<option value="individual">Individual User</option>
+			<option value="business_startup">Business/Startup User</option>
+			<option value="trader">Trader User</option>
+			<option value="investor">Investor</option>
+			<option value="advisor">Advisor</option>
+		</select>
+		<button id="btn-signup">Sign Up</button>
+	</div>
+
+	<div class="card">
+		<h3>Login</h3>
+		<input id="login-email" placeholder="Email" />
+		<button id="btn-check-email" style="background:#17a2b8;margin-left:8px">Check User Types</button>
+		<div id="existing-types" style="margin:8px 0;padding:8px;background:#f8f9fa;border-radius:4px;display:none;"></div>
+		<input id="login-password" placeholder="Password" type="password" />
+		<label>User type (optional - leave blank for first account)</label>
+		<select id="login-type">
+			<option value="">-- Auto-detect --</option>
+			<option value="individual">Individual User</option>
+			<option value="business_startup">Business/Startup User</option>
+			<option value="trader">Trader User</option>
+			<option value="investor">Investor</option>
+			<option value="advisor">Advisor</option>
+		</select>
+		<button id="btn-login">Log In</button>
+	</div>
+
+	<div class="card">
+		<h3>📊 Live Market Data</h3>
+		<div id="market-data" style="display:none;">
+			<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px;">
+				<div style="padding:12px;background:#e8f5e8;border-radius:6px;text-align:center;">
+					<div style="font-size:14px;color:#666;">Nifty 50</div>
+					<div id="nifty-value" style="font-size:18px;font-weight:bold;color:#28a745;">--</div>
+					<div id="nifty-change" style="font-size:12px;">--</div>
+					<div id="nifty-base" style="font-size:10px;color:#888;margin-top:4px;">Base: --</div>
+				</div>
+				<div style="padding:12px;background:#e3f2fd;border-radius:6px;text-align:center;">
+					<div style="font-size:14px;color:#666;">Sensex</div>
+					<div id="sensex-value" style="font-size:18px;font-weight:bold;color:#2196f3;">--</div>
+					<div id="sensex-change" style="font-size:12px;">--</div>
+					<div id="sensex-base" style="font-size:10px;color:#888;margin-top:4px;">Base: --</div>
+				</div>
+				<div style="padding:12px;background:#fff3e0;border-radius:6px;text-align:center;">
+					<div style="font-size:14px;color:#666;">Gold (10g)</div>
+					<div id="gold-value" style="font-size:18px;font-weight:bold;color:#ff9800;">--</div>
+					<div id="gold-change" style="font-size:12px;">--</div>
+					<div id="gold-base" style="font-size:10px;color:#888;margin-top:4px;">Base: --</div>
+				</div>
+				<div style="padding:12px;background:#f3e5f5;border-radius:6px;text-align:center;">
+					<div style="font-size:14px;color:#666;">Silver (1kg)</div>
+					<div id="silver-value" style="font-size:18px;font-weight:bold;color:#9c27b0;">--</div>
+					<div id="silver-change" style="font-size:12px;">--</div>
+					<div id="silver-base" style="font-size:10px;color:#888;margin-top:4px;">Base: --</div>
+				</div>
+				<div style="padding:12px;background:#e8f4f8;border-radius:6px;text-align:center;">
+					<div style="font-size:14px;color:#666;">USD/INR</div>
+					<div id="usd-inr-value" style="font-size:18px;font-weight:bold;color:#6c757d;">--</div>
+					<div style="font-size:12px;">Exchange Rate</div>
+					<div style="font-size:10px;color:#888;margin-top:4px;">Base: ₹83.00</div>
+				</div>
+				<div style="padding:12px;background:#fff8dc;border-radius:6px;text-align:center;">
+					<div style="font-size:14px;color:#666;">Crude Oil</div>
+					<div id="crude-value" style="font-size:18px;font-weight:bold;color:#8b4513;">--</div>
+					<div id="crude-change" style="font-size:12px;">--</div>
+					<div id="crude-base" style="font-size:10px;color:#888;margin-top:4px;">Base: --</div>
+				</div>
+			</div>
+			<div style="margin-bottom:12px;">
+				<strong>🌾 Agricultural Commodities (per quintal):</strong>
+			</div>
+			<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-bottom:16px;">
+				<div style="padding:8px;background:#e8f5e8;border-radius:4px;text-align:center;">
+					<div style="font-size:12px;color:#666;">Sugarcane</div>
+					<div id="sugarcane-value" style="font-size:14px;font-weight:bold;color:#4caf50;">--</div>
+					<div id="sugarcane-msp" style="font-size:10px;color:#666;">MSP: --</div>
+					<div id="sugarcane-base" style="font-size:9px;color:#888;">Base: --</div>
+				</div>
+				<div style="padding:8px;background:#fff8e1;border-radius:4px;text-align:center;">
+					<div style="font-size:12px;color:#666;">Wheat</div>
+					<div id="wheat-value" style="font-size:14px;font-weight:bold;color:#ff9800;">--</div>
+					<div id="wheat-msp" style="font-size:10px;color:#666;">MSP: --</div>
+					<div id="wheat-base" style="font-size:9px;color:#888;">Base: --</div>
+				</div>
+				<div style="padding:8px;background:#f3e5f5;border-radius:4px;text-align:center;">
+					<div style="font-size:12px;color:#666;">Rice</div>
+					<div id="rice-value" style="font-size:14px;font-weight:bold;color:#9c27b0;">--</div>
+					<div id="rice-msp" style="font-size:10px;color:#666;">MSP: --</div>
+					<div id="rice-base" style="font-size:9px;color:#888;">Base: --</div>
+				</div>
+				<div style="padding:8px;background:#e1f5fe;border-radius:4px;text-align:center;">
+					<div style="font-size:12px;color:#666;">Cotton</div>
+					<div id="cotton-value" style="font-size:14px;font-weight:bold;color:#2196f3;">--</div>
+					<div id="cotton-msp" style="font-size:10px;color:#666;">MSP: --</div>
+					<div id="cotton-base" style="font-size:9px;color:#888;">Base: --</div>
+				</div>
+			</div>
+			<div style="font-size:12px;color:#666;text-align:center;">
+				Last updated: <span id="market-timestamp">--</span>
+				<button onclick="refreshMarketData()" style="margin-left:8px;padding:4px 8px;font-size:11px;">🔄 Refresh</button>
+			</div>
+		</div>
+		<div id="market-loading" style="text-align:center;padding:20px;color:#666;">
+			Loading market data...
+		</div>
+	</div>
+
+	<div class="card">
+		<h3>🧮 Advanced Financial Calculators</h3>
+		<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:20px;">
+			<button onclick="showCalculator('sip')" style="background:#28a745;color:white;padding:12px;border:none;border-radius:6px;cursor:pointer;">📈 SIP Calculator</button>
+			<button onclick="showCalculator('emi')" style="background:#dc3545;color:white;padding:12px;border:none;border-radius:6px;cursor:pointer;">🏠 EMI Calculator</button>
+			<button onclick="showCalculator('tax')" style="background:#ffc107;color:black;padding:12px;border:none;border-radius:6px;cursor:pointer;">💰 Tax Calculator</button>
+			<button onclick="showCalculator('retirement')" style="background:#6f42c1;color:white;padding:12px;border:none;border-radius:6px;cursor:pointer;">🎯 Retirement Planner</button>
+			<button onclick="showCalculator('insurance')" style="background:#17a2b8;color:white;padding:12px;border:none;border-radius:6px;cursor:pointer;">🛡️ Insurance Calculator</button>
+		</div>
+		
+		<!-- Calculator Forms -->
+		<div id="calculator-forms" style="display:none;">
+			<!-- SIP Calculator -->
+			<div id="sip-calculator" class="calculator-form" style="display:none;">
+				<h4>📈 SIP Calculator</h4>
+				<input type="number" id="sip-amount" placeholder="Monthly SIP Amount (₹)" />
+				<input type="number" id="sip-rate" placeholder="Expected Annual Return (%)" value="12" />
+				<input type="number" id="sip-years" placeholder="Investment Period (Years)" />
+				<button onclick="calculateSIP()" style="background:#28a745;color:white;">Calculate SIP</button>
+				<div id="sip-result" style="margin-top:12px;padding:12px;background:#d4edda;border-radius:6px;display:none;"></div>
+			</div>
+			
+			<!-- EMI Calculator -->
+			<div id="emi-calculator" class="calculator-form" style="display:none;">
+				<h4>🏠 EMI Calculator</h4>
+				<input type="number" id="emi-principal" placeholder="Loan Amount (₹)" />
+				<input type="number" id="emi-rate" placeholder="Annual Interest Rate (%)" value="8.5" />
+				<input type="number" id="emi-years" placeholder="Loan Tenure (Years)" />
+				<button onclick="calculateEMI()" style="background:#dc3545;color:white;">Calculate EMI</button>
+				<div id="emi-result" style="margin-top:12px;padding:12px;background:#f8d7da;border-radius:6px;display:none;"></div>
+			</div>
+			
+			<!-- Tax Calculator -->
+			<div id="tax-calculator" class="calculator-form" style="display:none;">
+				<h4>💰 Income Tax Calculator</h4>
+				<input type="number" id="tax-income" placeholder="Annual Income (₹)" />
+				<select id="tax-regime">
+					<option value="new">New Tax Regime</option>
+					<option value="old">Old Tax Regime</option>
+				</select>
+				<button onclick="calculateTax()" style="background:#ffc107;color:black;">Calculate Tax</button>
+				<div id="tax-result" style="margin-top:12px;padding:12px;background:#fff3cd;border-radius:6px;display:none;"></div>
+			</div>
+			
+			<!-- Retirement Calculator -->
+			<div id="retirement-calculator" class="calculator-form" style="display:none;">
+				<h4>🎯 Retirement Planning Calculator</h4>
+				<input type="number" id="ret-current-age" placeholder="Current Age" />
+				<input type="number" id="ret-retirement-age" placeholder="Retirement Age" value="60" />
+				<input type="number" id="ret-monthly-expenses" placeholder="Current Monthly Expenses (₹)" />
+				<input type="number" id="ret-inflation" placeholder="Inflation Rate (%)" value="6" />
+				<input type="number" id="ret-return" placeholder="Expected Return (%)" value="12" />
+				<button onclick="calculateRetirement()" style="background:#6f42c1;color:white;">Calculate Retirement</button>
+				<div id="retirement-result" style="margin-top:12px;padding:12px;background:#e2e3f0;border-radius:6px;display:none;"></div>
+			</div>
+			
+			<!-- Insurance Calculator -->
+			<div id="insurance-calculator" class="calculator-form" style="display:none;">
+				<h4>🛡️ Insurance Needs Calculator</h4>
+				<input type="number" id="ins-age" placeholder="Your Age" />
+				<input type="number" id="ins-income" placeholder="Annual Income (₹)" />
+				<input type="number" id="ins-dependents" placeholder="Number of Dependents" />
+				<input type="number" id="ins-liabilities" placeholder="Total Liabilities (₹)" />
+				<input type="number" id="ins-expenses" placeholder="Annual Expenses (₹)" />
+				<button onclick="calculateInsurance()" style="background:#17a2b8;color:white;">Calculate Insurance</button>
+				<div id="insurance-result" style="margin-top:12px;padding:12px;background:#d1ecf1;border-radius:6px;display:none;"></div>
+			</div>
+		</div>
+	</div>
+
+	<div class="card">
+		<h3>Ask the AI Advisor</h3>
+		<div id="user-info"></div>
+		<div style="margin-bottom:12px;padding:8px;background:#e8f4fd;border-radius:4px;border-left:4px solid #2196f3;">
+			<strong>💡 Try asking about:</strong>
+			<div style="margin-top:6px;font-size:13px;">
+				<button onclick="askPredefined('Should I invest in the market at current Nifty levels?')" style="background:#2196f3;color:white;padding:4px 8px;margin:2px;border:none;border-radius:3px;cursor:pointer;">Market Investment</button>
+				<button onclick="askPredefined('What are the best mutual funds based on current performance?')" style="background:#2196f3;color:white;padding:4px 8px;margin:2px;border:none;border-radius:3px;cursor:pointer;">Mutual Funds</button>
+				<button onclick="askPredefined('Should I buy gold at current prices?')" style="background:#2196f3;color:white;padding:4px 8px;margin:2px;border:none;border-radius:3px;cursor:pointer;">Gold Investment</button>
+				<button onclick="askPredefined('Compare FD rates vs mutual fund returns')" style="background:#2196f3;color:white;padding:4px 8px;margin:2px;border:none;border-radius:3px;cursor:pointer;">FD vs MF</button>
+			</div>
+			<div style="margin-top:6px;font-size:13px;">
+				<button onclick="askPredefined('What is the current sugarcane price and should I invest in agriculture?')" style="background:#4caf50;color:white;padding:4px 8px;margin:2px;border:none;border-radius:3px;cursor:pointer;">🌾 Sugarcane</button>
+				<button onclick="askPredefined('How can I get a Kisan Credit Card loan?')" style="background:#4caf50;color:white;padding:4px 8px;margin:2px;border:none;border-radius:3px;cursor:pointer;">🌾 Crop Loans</button>
+				<button onclick="askPredefined('What are current wheat and rice prices?')" style="background:#4caf50;color:white;padding:4px 8px;margin:2px;border:none;border-radius:3px;cursor:pointer;">🌾 Grain Prices</button>
+				<button onclick="askPredefined('Tell me about agricultural investment opportunities')" style="background:#4caf50;color:white;padding:4px 8px;margin:2px;border:none;border-radius:3px;cursor:pointer;">🌾 Agri Investment</button>
+			</div>
+			<div style="margin-top:6px;font-size:13px;">
+				<button onclick="askPredefined('Calculate SIP for ₹10,000 monthly for 15 years')" style="background:#28a745;color:white;padding:4px 8px;margin:2px;border:none;border-radius:3px;cursor:pointer;">🧮 SIP Planning</button>
+				<button onclick="askPredefined('What EMI for ₹50 lakh home loan at 8.5% for 20 years?')" style="background:#dc3545;color:white;padding:4px 8px;margin:2px;border:none;border-radius:3px;cursor:pointer;">🧮 Loan Planning</button>
+				<button onclick="askPredefined('Tax planning for ₹15 lakh annual income')" style="background:#ffc107;color:black;padding:4px 8px;margin:2px;border:none;border-radius:3px;cursor:pointer;">🧮 Tax Planning</button>
+				<button onclick="askPredefined('Retirement planning for 30-year-old with ₹50,000 monthly expenses')" style="background:#6f42c1;color:white;padding:4px 8px;margin:2px;border:none;border-radius:3px;cursor:pointer;">🧮 Retirement</button>
+			</div>
+		</div>
+		<div id="messages"></div>
+		<!-- Dashboard buttons for Individual, Business, and Trader users -->
+		<button id="btn-dashboard" style="display:none;margin-top:8px">Personal Finance Dashboard</button>
+		<button id="btn-business-dashboard" style="display:none;margin-top:8px">Business Finance Dashboard</button>
+		<button id="btn-trader-dashboard" style="display:none;margin-top:8px">Trading Dashboard</button>
+		<button id="btn-final-reports" style="display:none;margin-top:8px">Final Reports & Insights</button>
+		<textarea id="question" placeholder="Ask about current market conditions, investment advice, mutual funds, gold prices, sugarcane, agriculture, crop loans..." rows="3"></textarea>
+		<button id="btn-ask">Ask AI Advisor</button>
+		<button id="btn-final-reports-main" style="display:none;background:#28a745;margin-left:8px">📊 Final Reports & Insights</button>
+		<button id="btn-logout">Logout</button>
+	</div>
+
+	<script>
+		let token = localStorage.getItem('token');
+		let user = JSON.parse(localStorage.getItem('user') || 'null');
+
+		function showUser() {
+			const el = document.getElementById('user-info');
+			if (user) el.innerText = `Signed in: ${user.name} (${user.userType})`;
+			else el.innerText = 'Not signed in';
+			// show dashboard buttons based on user type
+			showDashboardButtons(user ? user.userType : null);
+		}
+
+		function showDashboardButtons(userType) {
+			const btnIndividual = document.getElementById('btn-dashboard');
+			const btnBusiness = document.getElementById('btn-business-dashboard');
+			const btnTrader = document.getElementById('btn-trader-dashboard');
+			const btnFinalMain = document.getElementById('btn-final-reports-main');
+			
+			// Show specific dashboard buttons based on user type
+			btnIndividual.style.display = userType === 'individual' ? 'inline-block' : 'none';
+			btnBusiness.style.display = userType === 'business_startup' ? 'inline-block' : 'none';
+			btnTrader.style.display = userType === 'trader' ? 'inline-block' : 'none';
+			
+			// Final Reports link is available to any signed-in user (both locations)
+			const btnFinal = document.getElementById('btn-final-reports');
+			btnFinal.style.display = userType ? 'inline-block' : 'none';
+			btnFinalMain.style.display = userType ? 'inline-block' : 'none';
+			
+			// For investor and advisor types, show a general message
+			if (userType === 'investor' || userType === 'advisor') {
+				// These user types can use the AI advisor and final reports, but don't have specific dashboards
+				console.log(`${userType} user type - using general interface`);
+			}
+		}
+
+		async function signup() {
+			const name = document.getElementById('signup-name').value;
+			const email = document.getElementById('signup-email').value;
+			const password = document.getElementById('signup-password').value;
+			const userType = document.getElementById('signup-type').value;
+			const res = await fetch('/api/auth/signup', { method:'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({name,email,password,userType}) });
+			const data = await res.json();
+			if (res.ok) { 
+				token = data.token; 
+				user = data.user; 
+				localStorage.setItem('token', token); 
+				localStorage.setItem('user', JSON.stringify(user)); 
+				showUser(); 
+				// Redirect to appropriate dashboard
+				redirectToDashboard(userType);
+			}
+			else alert(data.error || 'Signup failed');
+		}
+
+		async function checkEmail() {
+			const email = document.getElementById('login-email').value;
+			if (!email) {
+				alert('Please enter an email first');
+				return;
+			}
+			
+			try {
+				const res = await fetch('/api/auth/check-email', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json' },
+					body: JSON.stringify({ email })
+				});
+				const data = await res.json();
+				
+				const existingTypesDiv = document.getElementById('existing-types');
+				if (data.userTypes && data.userTypes.length > 0) {
+					existingTypesDiv.innerHTML = `<strong>Existing accounts for this email:</strong> ${data.userTypes.join(', ')}`;
+					existingTypesDiv.style.display = 'block';
+				} else {
+					existingTypesDiv.innerHTML = '<strong>No existing accounts found for this email.</strong>';
+					existingTypesDiv.style.display = 'block';
+				}
+			} catch (err) {
+				console.error('Error checking email:', err);
+			}
+		}
+
+		async function login(){
+			const email = document.getElementById('login-email').value;
+			const password = document.getElementById('login-password').value;
+			const userType = document.getElementById('login-type').value;
+			
+			const body = { email, password };
+			if (userType) body.userType = userType;
+			
+			const res = await fetch('/api/auth/login', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+			const data = await res.json();
+			if (res.ok) { 
+				token = data.token; 
+				user = data.user; 
+				localStorage.setItem('token', token); 
+				localStorage.setItem('user', JSON.stringify(user)); 
+				showUser(); 
+				alert('Logged in successfully!');
+				// Redirect to appropriate dashboard
+				redirectToDashboard(user.userType);
+			}
+			else alert(data.error || 'Login failed');
+		}
+
+		function appendMessage(text, who='ai'){
+			const m = document.createElement('div'); 
+			m.className = 'msg'; 
+			
+			if (who === 'ai') {
+				// Enhanced AI message formatting
+				m.innerHTML = `<strong>🤖 AI Advisor:</strong><br>${text.replace(/\n/g, '<br>')}`;
+				m.style.background = '#f8f9fa';
+				m.style.padding = '12px';
+				m.style.borderRadius = '8px';
+				m.style.marginBottom = '12px';
+				m.style.borderLeft = '4px solid #007bff';
+			} else {
+				m.innerHTML = `<strong>You:</strong> ${text}`;
+				m.classList.add('me');
+				m.style.background = '#e3f2fd';
+				m.style.padding = '8px';
+				m.style.borderRadius = '8px';
+				m.style.marginBottom = '8px';
+			}
+			
+			document.getElementById('messages').appendChild(m); 
+			document.getElementById('messages').scrollTop = 1e9;
+		}
+
+		async function ask() {
+			const q = document.getElementById('question').value;
+			if (!token) { alert('Please log in'); return; }
+			if (!q.trim()) { alert('Please enter a question'); return; }
+			
+			appendMessage(q, 'me');
+			document.getElementById('question').value = '';
+			
+			// Show loading message
+			const loadingMsg = document.createElement('div');
+			loadingMsg.className = 'msg loading-msg';
+			loadingMsg.innerHTML = '🤖 AI Advisor is analyzing current market data...';
+			loadingMsg.style.background = '#fff3cd';
+			loadingMsg.style.padding = '8px';
+			loadingMsg.style.borderRadius = '8px';
+			loadingMsg.style.marginBottom = '8px';
+			document.getElementById('messages').appendChild(loadingMsg);
+			document.getElementById('messages').scrollTop = 1e9;
+			
+			try {
+				const res = await fetch('/api/advice', { 
+					method:'POST', 
+					headers:{'Content-Type':'application/json', 'Authorization': 'Bearer '+token}, 
+					body: JSON.stringify({question: q}) 
+				});
+				
+				const data = await res.json();
+				
+				// Remove loading message
+				loadingMsg.remove();
+				
+				if (res.ok) {
+					let response = data.advice || JSON.stringify(data);
+					
+					// Add market data context if available
+					if (data.marketData) {
+						response += `\n\n📊 Current Market Context:\n`;
+						response += `• Nifty 50: ${data.marketData.indices?.nifty50?.value} (${data.marketData.indices?.nifty50?.changePercent}%)\n`;
+						response += `• Gold: ₹${data.marketData.commodities?.gold?.price}/10g\n`;
+						response += `• USD/INR: ₹${data.marketData.currencies?.usdInr}`;
+					}
+					
+					appendMessage(response);
+				} else {
+					appendMessage(data.error || 'Error from server');
+				}
+			} catch (error) {
+				loadingMsg.remove();
+				appendMessage('Network error. Please try again.');
+				console.error('Ask error:', error);
+			}
+		}
+
+		async function askPredefined(question) {
+			document.getElementById('question').value = question;
+			await ask();
+		}
+
+		async function loadMarketData() {
+			try {
+				const response = await fetch('/api/market-data');
+				const result = await response.json();
+				
+				if (result.success && result.data.market) {
+					const market = result.data.market;
+					
+					// Update market display with base prices
+					document.getElementById('nifty-value').textContent = market.indices.nifty50.value.toLocaleString();
+					document.getElementById('nifty-change').textContent = `${market.indices.nifty50.changePercent >= 0 ? '+' : ''}${market.indices.nifty50.changePercent}%`;
+					document.getElementById('nifty-change').style.color = market.indices.nifty50.changePercent >= 0 ? '#28a745' : '#dc3545';
+					document.getElementById('nifty-base').textContent = `Base: ${market.indices.nifty50.basePrice.toLocaleString()}`;
+					
+					document.getElementById('sensex-value').textContent = market.indices.sensex.value.toLocaleString();
+					document.getElementById('sensex-change').textContent = `${market.indices.sensex.changePercent >= 0 ? '+' : ''}${market.indices.sensex.changePercent}%`;
+					document.getElementById('sensex-change').style.color = market.indices.sensex.changePercent >= 0 ? '#28a745' : '#dc3545';
+					document.getElementById('sensex-base').textContent = `Base: ${market.indices.sensex.basePrice.toLocaleString()}`;
+					
+					document.getElementById('gold-value').textContent = `₹${market.commodities.gold.price.toLocaleString()}`;
+					document.getElementById('gold-change').textContent = `${market.commodities.gold.changePercent >= 0 ? '+' : ''}${market.commodities.gold.changePercent}%`;
+					document.getElementById('gold-change').style.color = market.commodities.gold.changePercent >= 0 ? '#28a745' : '#dc3545';
+					document.getElementById('gold-base').textContent = `Base: ₹${market.commodities.gold.basePrice.toLocaleString()}`;
+					
+					document.getElementById('silver-value').textContent = `₹${market.commodities.silver.price.toLocaleString()}`;
+					document.getElementById('silver-change').textContent = `${market.commodities.silver.changePercent >= 0 ? '+' : ''}${market.commodities.silver.changePercent}%`;
+					document.getElementById('silver-change').style.color = market.commodities.silver.changePercent >= 0 ? '#28a745' : '#dc3545';
+					document.getElementById('silver-base').textContent = `Base: ₹${market.commodities.silver.basePrice.toLocaleString()}`;
+					
+					document.getElementById('crude-value').textContent = `₹${market.commodities.crude.price.toLocaleString()}`;
+					document.getElementById('crude-change').textContent = `${market.commodities.crude.changePercent >= 0 ? '+' : ''}${market.commodities.crude.changePercent}%`;
+					document.getElementById('crude-change').style.color = market.commodities.crude.changePercent >= 0 ? '#28a745' : '#dc3545';
+					document.getElementById('crude-base').textContent = `Base: ₹${market.commodities.crude.basePrice.toLocaleString()}`;
+					
+					document.getElementById('usd-inr-value').textContent = `₹${market.currencies.usdInr}`;
+					
+					// Update agricultural commodities with base prices
+					if (market.agriculture) {
+						document.getElementById('sugarcane-value').textContent = `₹${market.agriculture.sugarcane.price}`;
+						document.getElementById('sugarcane-msp').textContent = `MSP: ₹${market.agriculture.sugarcane.msp}`;
+						document.getElementById('sugarcane-base').textContent = `Base: ₹${market.agriculture.sugarcane.basePrice}`;
+						
+						document.getElementById('wheat-value').textContent = `₹${market.agriculture.wheat.price}`;
+						document.getElementById('wheat-msp').textContent = `MSP: ₹${market.agriculture.wheat.msp}`;
+						document.getElementById('wheat-base').textContent = `Base: ₹${market.agriculture.wheat.basePrice}`;
+						
+						document.getElementById('rice-value').textContent = `₹${market.agriculture.rice.price}`;
+						document.getElementById('rice-msp').textContent = `MSP: ₹${market.agriculture.rice.msp}`;
+						document.getElementById('rice-base').textContent = `Base: ₹${market.agriculture.rice.basePrice}`;
+						
+						document.getElementById('cotton-value').textContent = `₹${market.agriculture.cotton.price}`;
+						document.getElementById('cotton-msp').textContent = `MSP: ₹${market.agriculture.cotton.msp}`;
+						document.getElementById('cotton-base').textContent = `Base: ₹${market.agriculture.cotton.basePrice}`;
+					}
+					
+					document.getElementById('market-timestamp').textContent = new Date(result.data.lastUpdated).toLocaleString('en-IN');
+					
+					// Show market data, hide loading
+					document.getElementById('market-data').style.display = 'block';
+					document.getElementById('market-loading').style.display = 'none';
+				}
+			} catch (error) {
+				console.error('Market data error:', error);
+				document.getElementById('market-loading').innerHTML = 'Failed to load market data. <button onclick="loadMarketData()">Retry</button>';
+			}
+		}
+
+		async function refreshMarketData() {
+			document.getElementById('market-loading').style.display = 'block';
+			document.getElementById('market-loading').textContent = 'Refreshing market data...';
+			document.getElementById('market-data').style.display = 'none';
+			await loadMarketData();
+		}
+
+		function logout(){ token=null; user=null; localStorage.removeItem('token'); localStorage.removeItem('user'); showUser(); }
+
+		function redirectToDashboard(userType) {
+			if (userType === 'individual') {
+				window.location.href = '/dashboard.html';
+			} else if (userType === 'business_startup') {
+				window.location.href = '/business-dashboard.html';
+			} else if (userType === 'trader') {
+				window.location.href = '/trader-dashboard.html';
+			} else if (userType === 'investor' || userType === 'advisor') {
+				// For investor and advisor types, redirect to final reports as their main dashboard
+				window.location.href = '/final-reports.html';
+			} else {
+				// Fallback - stay on main page
+				console.log('Unknown user type:', userType);
+			}
+		}
+
+		// Advanced Calculator Functions
+		function showCalculator(type) {
+			// Hide all calculator forms first
+			const forms = document.querySelectorAll('.calculator-form');
+			forms.forEach(form => form.style.display = 'none');
+			
+			// Show the calculator forms container
+			document.getElementById('calculator-forms').style.display = 'block';
+			
+			// Show the specific calculator
+			document.getElementById(type + '-calculator').style.display = 'block';
+		}
+
+		async function calculateSIP() {
+			const amount = parseFloat(document.getElementById('sip-amount').value);
+			const rate = parseFloat(document.getElementById('sip-rate').value);
+			const years = parseFloat(document.getElementById('sip-years').value);
+			
+			if (!amount || !rate || !years) {
+				alert('Please fill all SIP fields');
+				return;
+			}
+			
+			try {
+				const response = await fetch('/api/calculate/sip', {
+					method: 'POST',
+					headers: {
+						'Content-Type': 'application/json',
+						'Authorization': `Bearer ${token}`
+					},
+					body: JSON.stringify({ monthlyAmount: amount, annualRate: rate, years })
+				});
+				
+				const data = await response.json();
+				
+				if (data.success) {
+					const result = data.result;
+					document.getElementById('sip-result').innerHTML = `
+						<h5>📈 SIP Calculation Results</h5>
+						<p><strong>Monthly Investment:</strong> ₹${amount.toLocaleString('en-IN')}</p>
+						<p><strong>Total Investment:</strong> ₹${result.totalInvested.toLocaleString('en-IN')}</p>
+						<p><strong>Future Value:</strong> ₹${result.futureValue.toLocaleString('en-IN')}</p>
+						<p><strong>Returns:</strong> ₹${result.returns.toLocaleString('en-IN')} (${result.returnPercentage}%)</p>
+						<p style="color:#28a745;font-weight:bold;">💡 Your money will grow ${(result.futureValue / result.totalInvested).toFixed(1)}x in ${years} years!</p>
+					`;
+					document.getElementById('sip-result').style.display = 'block';
+				} else {
+					alert('Calculation failed: ' + data.error);
+				}
+			} catch (error) {
+				alert('Network error. Please try again.');
+			}
+		}
+
+		async function calculateEMI() {
+			const principal = parseFloat(document.getElementById('emi-principal').value);
+			const rate = parseFloat(document.getElementById('emi-rate').value);
+			const years = parseFloat(document.getElementById('emi-years').value);
+			
+			if (!principal || !rate || !years) {
+				alert('Please fill all EMI fields');
+				return;
+			}
+			
+			try {
+				const response = await fetch('/api/calculate/emi', {
+					method: 'POST',
+					headers: {
+						'Content-Type': 'application/json',
+						'Authorization': `Bearer ${token}`
+					},
+					body: JSON.stringify({ principal, annualRate: rate, years })
+				});
+				
+				const data = await response.json();
+				
+				if (data.success) {
+					const result = data.result;
+					document.getElementById('emi-result').innerHTML = `
+						<h5>🏠 EMI Calculation Results</h5>
+						<p><strong>Loan Amount:</strong> ₹${principal.toLocaleString('en-IN')}</p>
+						<p><strong>Monthly EMI:</strong> ₹${result.emi.toLocaleString('en-IN')}</p>
+						<p><strong>Total Amount Payable:</strong> ₹${result.totalAmount.toLocaleString('en-IN')}</p>
+						<p><strong>Total Interest:</strong> ₹${result.totalInterest.toLocaleString('en-IN')}</p>
+						<p style="color:#dc3545;font-weight:bold;">💡 You'll pay ₹${(result.totalInterest / 100000).toFixed(1)} lakh extra as interest over ${years} years</p>
+					`;
+					document.getElementById('emi-result').style.display = 'block';
+				} else {
+					alert('Calculation failed: ' + data.error);
+				}
+			} catch (error) {
+				alert('Network error. Please try again.');
+			}
+		}
+
+		async function calculateTax() {
+			const income = parseFloat(document.getElementById('tax-income').value);
+			const regime = document.getElementById('tax-regime').value;
+			
+			if (!income) {
+				alert('Please enter annual income');
+				return;
+			}
+			
+			try {
+				const response = await fetch('/api/calculate/tax', {
+					method: 'POST',
+					headers: {
+						'Content-Type': 'application/json',
+						'Authorization': `Bearer ${token}`
+					},
+					body: JSON.stringify({ income, regime })
+				});
+				
+				const data = await response.json();
+				
+				if (data.success) {
+					const result = data.result;
+					document.getElementById('tax-result').innerHTML = `
+						<h5>💰 Income Tax Calculation (${regime.toUpperCase()} Regime)</h5>
+						<p><strong>Annual Income:</strong> ₹${income.toLocaleString('en-IN')}</p>
+						<p><strong>Income Tax:</strong> ₹${result.tax.toLocaleString('en-IN')}</p>
+						<p><strong>Health & Education Cess:</strong> ₹${result.cess.toLocaleString('en-IN')}</p>
+						<p><strong>Total Tax:</strong> ₹${result.totalTax.toLocaleString('en-IN')}</p>
+						<p><strong>Net Income:</strong> ₹${result.netIncome.toLocaleString('en-IN')}</p>
+						<p style="color:#ffc107;font-weight:bold;">💡 Effective Tax Rate: ${result.effectiveRate}%</p>
+					`;
+					document.getElementById('tax-result').style.display = 'block';
+				} else {
+					alert('Calculation failed: ' + data.error);
+				}
+			} catch (error) {
+				alert('Network error. Please try again.');
+			}
+		}
+
+		async function calculateRetirement() {
+			const currentAge = parseInt(document.getElementById('ret-current-age').value);
+			const retirementAge = parseInt(document.getElementById('ret-retirement-age').value);
+			const monthlyExpenses = parseFloat(document.getElementById('ret-monthly-expenses').value);
+			const inflationRate = parseFloat(document.getElementById('ret-inflation').value);
+			const returnRate = parseFloat(document.getElementById('ret-return').value);
+			
+			if (!currentAge || !retirementAge || !monthlyExpenses) {
+				alert('Please fill all required retirement fields');
+				return;
+			}
+			
+			try {
+				const response = await fetch('/api/calculate/retirement', {
+					method: 'POST',
+					headers: {
+						'Content-Type': 'application/json',
+						'Authorization': `Bearer ${token}`
+					},
+					body: JSON.stringify({ currentAge, retirementAge, monthlyExpenses, inflationRate, returnRate })
+				});
+				
+				const data = await response.json();
+				
+				if (data.success) {
+					const result = data.result;
+					document.getElementById('retirement-result').innerHTML = `
+						<h5>🎯 Retirement Planning Results</h5>
+						<p><strong>Years to Retirement:</strong> ${result.yearsToRetirement} years</p>
+						<p><strong>Future Monthly Expenses:</strong> ₹${result.futureMonthlyExpenses.toLocaleString('en-IN')}</p>
+						<p><strong>Corpus Needed:</strong> ₹${result.corpusNeeded.toLocaleString('en-IN')}</p>
+						<p><strong>Monthly SIP Required:</strong> ₹${result.monthlySIP.toLocaleString('en-IN')}</p>
+						<p><strong>Total Investment:</strong> ₹${result.totalInvestment.toLocaleString('en-IN')}</p>
+						<p style="color:#6f42c1;font-weight:bold;">💡 Start investing ₹${result.monthlySIP.toLocaleString('en-IN')} monthly to secure your retirement!</p>
+					`;
+					document.getElementById('retirement-result').style.display = 'block';
+				} else {
+					alert('Calculation failed: ' + data.error);
+				}
+			} catch (error) {
+				alert('Network error. Please try again.');
+			}
+		}
+
+		async function calculateInsurance() {
+			const age = parseInt(document.getElementById('ins-age').value);
+			const income = parseFloat(document.getElementById('ins-income').value);
+			const dependents = parseInt(document.getElementById('ins-dependents').value) || 0;
+			const liabilities = parseFloat(document.getElementById('ins-liabilities').value) || 0;
+			const expenses = parseFloat(document.getElementById('ins-expenses').value);
+			
+			if (!age || !income || !expenses) {
+				alert('Please fill all required insurance fields');
+				return;
+			}
+			
+			try {
+				const response = await fetch('/api/calculate/insurance', {
+					method: 'POST',
+					headers: {
+						'Content-Type': 'application/json',
+						'Authorization': `Bearer ${token}`
+					},
+					body: JSON.stringify({ age, income, dependents, liabilities, expenses })
+				});
+				
+				const data = await response.json();
+				
+				if (data.success) {
+					const result = data.result;
+					document.getElementById('insurance-result').innerHTML = `
+						<h5>🛡️ Insurance Needs Assessment</h5>
+						<p><strong>Recommended Cover:</strong> ₹${result.recommendedCover.toLocaleString('en-IN')}</p>
+						<p><strong>Estimated Premium:</strong> ₹${result.estimatedPremium.toLocaleString('en-IN')} annually</p>
+						<p><strong>Immediate Needs:</strong> ₹${result.immediateNeeds.toLocaleString('en-IN')}</p>
+						<p><strong>Future Needs:</strong> ₹${result.futureNeeds.toLocaleString('en-IN')}</p>
+						<p style="color:#17a2b8;font-weight:bold;">💡 Insurance cover should be ${(result.recommendedCover / income).toFixed(1)}x your annual income</p>
+					`;
+					document.getElementById('insurance-result').style.display = 'block';
+				} else {
+					alert('Calculation failed: ' + data.error);
+				}
+			} catch (error) {
+				alert('Network error. Please try again.');
+			}
+		}
+
+		document.getElementById('btn-signup').addEventListener('click', signup);
+		document.getElementById('btn-login').addEventListener('click', login);
+		document.getElementById('btn-check-email').addEventListener('click', checkEmail);
+		document.getElementById('signup-type').addEventListener('change', (e) => {
+			// show/hide dashboard buttons based on user type selection
+			showDashboardButtons(e.target.value);
+		});
+
+		document.getElementById('btn-dashboard').addEventListener('click', () => {
+			// open the personal dashboard page
+			window.location.href = '/dashboard.html';
+		});
+
+		document.getElementById('btn-business-dashboard').addEventListener('click', () => {
+			// open the business dashboard page
+			window.location.href = '/business-dashboard.html';
+		});
+
+		document.getElementById('btn-trader-dashboard').addEventListener('click', () => {
+			// open the trading dashboard page
+			window.location.href = '/trader-dashboard.html';
+		});
+
+		document.getElementById('btn-final-reports').addEventListener('click', () => {
+			window.location.href = '/final-reports.html';
+		});
+
+		document.getElementById('btn-final-reports-main').addEventListener('click', () => {
+			window.location.href = '/final-reports.html';
+		});
+		document.getElementById('btn-ask').addEventListener('click', ask);
+		document.getElementById('btn-logout').addEventListener('click', logout);
+
+		// Load market data on page load
+		loadMarketData();
+		
+		// Auto-refresh market data every 5 minutes
+		setInterval(loadMarketData, 5 * 60 * 1000);
+
+		showUser();
+	</script>
+</body>
+</html>
+
